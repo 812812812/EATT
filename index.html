@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>∞</title>
+<link rel="stylesheet" href="style.css"/>
+<link rel="manifest" href="manifest.json"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="∞"/>
+<link rel="apple-touch-icon" href="icon.png"/>
+</head>
+<body>
+
+<div id="app">
+
+  <div class="topbar">
+    <div class="topbar-title">∞</div>
+    <div class="topbar-right">
+      <div class="topbar-date" id="topDate"></div>
+      <div class="topbar-clock" id="topClock"></div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <div class="date-nav">
+      <button class="date-nav-btn" onclick="changeDay(-1)">◀</button>
+      <div class="date-nav-label" id="dateLabel"></div>
+      <button class="date-nav-btn" onclick="changeDay(1)">▶</button>
+    </div>
+
+    <div class="macro-grid">
+      <div class="macro-card full" style="--c:var(--red)">
+        <div>
+          <div class="macro-card-label">CALORIES</div>
+          <div class="macro-card-val" id="val-cal">0</div>
+          <div class="macro-card-sub" id="sub-cal">/ 3000 kcal</div>
+        </div>
+        <div class="cal-bar-wrap">
+          <div class="cal-bar-track">
+            <div class="cal-bar-fill" id="bar-cal" style="width:0%"></div>
+          </div>
+          <div class="cal-bar-pct" id="pct-cal">0%</div>
+        </div>
+      </div>
+      <div class="macro-card" id="mc-pro" style="--c:var(--blue)">
+        <div class="macro-card-label">PROTEIN</div>
+        <div class="macro-card-val" id="val-pro">0</div>
+        <div class="macro-card-sub" id="sub-pro">/ 200 g</div>
+      </div>
+      <div class="macro-card" id="mc-carb" style="--c:var(--green-b)">
+        <div class="macro-card-label">CARBS</div>
+        <div class="macro-card-val" id="val-carb">0</div>
+        <div class="macro-card-sub" id="sub-carb">/ 300 g</div>
+      </div>
+      <div class="macro-card" id="mc-fat" style="--c:var(--amber)">
+        <div class="macro-card-label">FAT</div>
+        <div class="macro-card-val" id="val-fat">0</div>
+        <div class="macro-card-sub" id="sub-fat">/ 80 g</div>
+      </div>
+    </div>
+
+    <div class="status-bar">
+      <span class="status-dot"></span>
+      <span id="statusMsg">AWAITING INTAKE LOG</span>
+    </div>
+
+    <div class="week-panel" id="weekPanel">
+      <div class="fl">7-DAY CALORIES</div>
+      <div class="week-bars" id="weekBars"></div>
+    </div>
+
+    <div id="logSection"></div>
+
+  </div>
+
+  <div class="bottombar">
+  <button class="add-btn" id="btnAdd">[+] RECORD</button>
+  <button class="goal-btn" id="btnGoal">[S] SET</button>
+  <button class="week-btn" id="btnStats">[V] VIEW</button>
+</div>
+
+</div>
+
+<!-- ADD 模态框 -->
+<div class="overlay" id="addOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">ADD INTAKE</div>
+      <button class="modal-close" onclick="closeOverlay('addOverlay')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div>
+        <div class="fl">SEARCH FOOD</div>
+
+        <input class="fi" id="fSearch" placeholder="鸡胸肉 / chicken / salmon..."
+               oninput="onSearch(this.value)" autocomplete="off"/>
+        <div class="search-results" id="searchResults"></div>
+      </div>
+      <div class="selected-block" id="selectedBlock">
+        <div class="fl">SELECTED</div>
+        <div class="selected-name" id="selectedName"></div>
+        <div id="unitMode" style="display:none">
+          <div style="display:flex;gap:10px;margin-top:10px">
+            <div style="flex:1">
+              <div class="fl">数量</div>
+              <input class="fi" id="fCount" type="number" min="1" value="1" oninput="onCountOrSize()"/>
+            </div>
+            <div style="flex:2">
+              <div class="fl">大小</div>
+              <select class="fi" id="fSize" onchange="onCountOrSize()" style="font-size:16px;padding:8px 10px"></select>
+            </div>
+          </div>
+        </div>
+        <div id="gramMode" style="display:none">
+          <div class="fl" style="margin-top:10px">WEIGHT (g)</div>
+          <input class="fi" id="fGrams" type="number" min="1" placeholder="100" oninput="onGrams(this.value)"/>
+        </div>
+        <div class="preview-grid" id="previewGrid" style="margin-top:8px"></div>
+      </div>
+      <button class="toggle-manual" onclick="toggleManual()">▸ 手动输入数值</button>
+      <div class="manual-section" id="manualSection">
+        <div class="num-grid">
+          <div><div class="fl">CALORIES</div><input class="fi" id="fCal" type="number" min="0" placeholder="0"/></div>
+          <div><div class="fl">PROTEIN (g)</div><input class="fi" id="fPro" type="number" min="0" placeholder="0"/></div>
+          <div><div class="fl">CARBS (g)</div><input class="fi" id="fCarb" type="number" min="0" placeholder="0"/></div>
+          <div><div class="fl">FAT (g)</div><input class="fi" id="fFat" type="number" min="0" placeholder="0"/></div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn-cancel" onclick="closeOverlay('addOverlay')">CANCEL</button>
+      <button class="btn-ok" onclick="addFood()">CONFIRM</button>
+    </div>
+  </div>
+</div>
+
+<!-- GOAL 模态框 -->
+<div class="overlay" id="goalOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">TARGETS</div>
+      <button class="modal-close" onclick="closeOverlay('goalOverlay')">✕</button>
+    </div>
+    <div class="modal-body">
+
+      <!-- 体测数据 -->
+      <div class="fl" style="margin-bottom:0">BODY DATA</div>
+      <div class="goal-grid">
+        <div><div class="fl">体重 (kg)</div><input class="fi" id="gWeight" type="number" placeholder="75"/></div>
+        <div><div class="fl">身高 (cm)</div><input class="fi" id="gHeight" type="number" placeholder="175"/></div>
+        <div><div class="fl">年龄</div><input class="fi" id="gAge" type="number" placeholder="25"/></div>
+        <div>
+          <div class="fl">性别</div>
+          <select class="fi" id="gSex" style="font-size:16px;padding:8px 10px">
+            <option value="male">男</option>
+            <option value="female">女</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <div class="fl">活动水平</div>
+        <select class="fi" id="gActivity" style="font-size:15px;padding:8px 10px">
+          <option value="1.2">久坐（几乎不运动）</option>
+          <option value="1.375">轻度（每周1-3次）</option>
+          <option value="1.55" selected>中度（每周3-5次）</option>
+          <option value="1.725">重度（每周6-7次）</option>
+          <option value="1.9">极重度（每天训练）</option>
+        </select>
+      </div>
+
+      <div>
+        <div class="fl">目标</div>
+        <select class="fi" id="gGoalType" style="font-size:15px;padding:8px 10px">
+          <option value="gain">增肌</option>
+          <option value="maintain">维持</option>
+          <option value="cut">减脂</option>
+        </select>
+      </div>
+
+      <button class="btn-ok" onclick="calcFromBody()" style="margin-top:4px">
+        ⚡ 自动计算目标
+      </button>
+
+      <!-- 数据来源 -->
+      <div style="font-size:10px;color:var(--text-dd);line-height:1.6;letter-spacing:0.5px">
+        热量: Mifflin-St Jeor (Am J Clin Nutr, 1990)<br>
+        蛋白质: ISSN Position Stand (J Int Soc Sports Nutr, 2017)<br>
+        增肌盈余: +250kcal (Barakat et al., 2020)
+      </div>
+
+      <div style="border-top:1px solid var(--border);padding-top:12px">
+        <div class="fl" style="margin-bottom:8px">手动调整</div>
+        <div class="goal-grid">
+          <div><div class="fl">CALORIES</div><input class="fi" id="gCal" type="number"/></div>
+          <div><div class="fl">PROTEIN (g)</div><input class="fi" id="gPro" type="number"/></div>
+          <div><div class="fl">CARBS (g)</div><input class="fi" id="gCarb" type="number"/></div>
+          <div><div class="fl">FAT (g)</div><input class="fi" id="gFat" type="number"/></div>
+        </div>
+      </div>
+
+    </div>
+    <div class="modal-foot">
+      <button class="btn-cancel" onclick="closeOverlay('goalOverlay')">CANCEL</button>
+      <button class="btn-ok" onclick="saveGoal()">SAVE</button>
+    </div>
+  </div>
+</div>
+<!-- STATS 总览 -->
+<div class="overlay" id="statsOverlay">
+  <div class="modal" style="max-height:95dvh">
+    <div class="modal-head">
+      <div class="modal-title">OVERVIEW</div>
+      <button class="modal-close" onclick="closeOverlay('statsOverlay')">✕</button>
+    </div>
+    <div class="modal-body" style="gap:16px">
+
+      <!-- 周/月切换 -->
+      <div style="display:flex;gap:6px">
+        <button class="chip sel" id="tab-week" onclick="switchTab('week')">WEEK</button>
+        <button class="chip"     id="tab-month" onclick="switchTab('month')">MONTH</button>
+      </div>
+
+      <!-- 周视图 -->
+      <div id="statsWeek">
+        <div class="fl" style="margin-bottom:8px">7-DAY CALORIES</div>
+        <div id="weekChartBars" style="display:flex;align-items:flex-end;gap:6px;height:100px;margin-bottom:16px"></div>
+
+        <div class="fl" style="margin-bottom:8px">7-DAY PROTEIN</div>
+        <div id="weekProteinBars" style="display:flex;align-items:flex-end;gap:6px;height:60px;margin-bottom:16px"></div>
+
+        <div id="weekSummary" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div>
+      </div>
+
+      <!-- 月视图 -->
+      <div id="statsMonth" style="display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <button class="date-nav-btn" onclick="changeMonth(-1)">◀</button>
+          <div class="date-nav-label" id="monthLabel"></div>
+          <button class="date-nav-btn" onclick="changeMonth(1)">▶</button>
+        </div>
+        <div id="monthGrid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px"></div>
+        <div style="display:flex;gap:8px;margin-top:10px;align-items:center;font-size:10px;color:var(--text-d)">
+          <div style="width:12px;height:12px;background:var(--text-dd)"></div><span>无记录</span>
+          <div style="width:12px;height:12px;background:var(--red-dim)"></div><span>偏低</span>
+          <div style="width:12px;height:12px;background:var(--red)"></div><span>达标</span>
+          <div style="width:12px;height:12px;background:var(--red-b)"></div><span>超标</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
